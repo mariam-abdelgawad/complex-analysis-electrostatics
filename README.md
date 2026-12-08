@@ -1,103 +1,144 @@
 # Complex Analysis in Electrostatic Field Analysis
 
-## Project Overview
+A Python implementation of the complex-potential solution for an infinite positive
+line charge near a grounded conducting plane. The project uses the **method of
+images** and verifies the analytical electric field and induced surface charge
+with numerical calculations.
 
-This project applies complex analysis to an electrostatic problem involving an infinite positive line charge located near a grounded conducting plane.
+## Physical model
 
-The method of images is used to represent the grounded plane by introducing an equivalent negative image charge. The complex potential is then used to calculate and visualize the electric field and the induced surface charge density on the conducting plane.
+- Physical region: `x > 0`
+- Grounded conducting plane: `x = 0`
+- Real line charge: `+lambda` at `z = a`
+- Image line charge: `-lambda` at `z = -a`
 
-The project was developed as part of **Math 312 – Advanced Mathematics with Software Application** at Egypt-Japan University of Science and Technology (E-JUST).
+The complex coordinate is `z = x + iy`. The complex potential is
 
-## Mathematical Model
+\[
+W(z) = -k\,\mathrm{Log}\!\left(\frac{z-a}{z+a}\right),
+\qquad
+k = \frac{\lambda}{2\pi\varepsilon_0}.
+\]
 
-The physical system consists of:
+The electric field and induced surface charge density are
 
-- A positive infinite line charge with linear charge density λ = 1.0 × 10⁻⁹ C/m.
-- The line charge is located at x = a, where a = 1 m.
-- A grounded conducting plane is located at x = 0.
-- An equivalent negative image charge is placed at x = −a.
+\[
+E_x+iE_y=-\overline{W'(z)},\qquad
+W'(z)=-\frac{2ka}{z^2-a^2},
+\]
 
-The complex coordinate is:
+\[
+\sigma(y)=-\frac{\lambda a}{\pi(a^2+y^2)}.
+\]
 
-z = x + iy
+The total induced charge per unit length over the entire grounded plane is
+`Q' = -lambda`.
 
-The complex potential is:
+## Parameters used
 
-W(z) = −k Log[(z − a)/(z + a)]
+| Parameter | Value |
+|---|---:|
+| Line charge density, `lambda` | `1.0e-9 C/m` |
+| Distance, `a` | `1.0 m` |
+| Vacuum permittivity, `eps0` | `8.854187817e-12 F/m` |
+| Potential coefficient, `k` | `17.975104 V` |
+| Computational domain | `0 <= x <= 2.5 m`, `-1.5 <= y <= 1.5 m` |
+| Grid spacing | `h = 0.0025 m` |
+| Grid dimensions | `1001 x 1201` points |
 
-where:
+The principal complex logarithm is used. Its branch cut in the physical region
+lies on `y = 0`, `0 <= x < a`. The potential and electric field remain continuous
+there; the stream function has a branch-dependent jump.
 
-k = λ/(2πε₀)
+## Verification
 
-The electric field is obtained from the complex derivative:
+The script performs **17 individual numerical checks grouped into 9 test
+categories**, covering:
 
-Ex + iEy = −conj(W′(z))
+1. Complex potential and its real/imaginary parts.
+2. Complex derivative.
+3. Electric field versus the numerical gradient of the potential.
+4. Cauchy–Riemann equations.
+5. Grounded-plane potential boundary condition.
+6. Normal electric field at the conductor.
+7. Analytical surface-charge formula and sign.
+8. Numerical versus analytical surface charge.
+9. Induced-charge integration over a large interval and over the computational
+   window.
 
-The induced surface charge density is calculated using:
+It also performs a grid-refinement study, reducing the grid spacing from
+`5 mm` to `2.5 mm`. The reported error ratios are `4.00`, `3.99`, and `4.00`,
+consistent with second-order finite-difference accuracy.
 
-σ(y) = −λa / [π(a² + y²)]
+Selected results from the latest execution:
 
-## Repository Contents
+- All 17 numerical checks passed.
+- Maximum relative error for numerical surface charge: `4.167e-06`.
+- Maximum relative error for field versus potential gradient: `5.725e-05`.
+- Median field comparison error: `1.99e-06`.
+- Induced charge over `|y| <= 1e6 m`: approximately `-0.99999937 lambda`.
+- Induced charge in the plotted window `|y| <= 1.5 m`: approximately
+  `-0.6257 lambda`.
+- At the plane centre: `Ex(0, 0) = -35.9502 V/m` and
+  `sigma(0) = -3.1831e-10 C/m^2`.
 
-- **line_charge_complex_potential.py**  
-  The complete Python implementation, including the complex potential calculation, electric field computation, surface charge density calculation, numerical verification, and figure generation.
+## Figures
 
-- **figures/**  
-  Contains the generated figures:
-  - `figure1_equipotentials_field_lines.png`
-  - `figure2_field_magnitude_surface_charge.png`
+### Figure 1 — Equipotentials and field lines
+
+Blue curves are equipotential lines (`phi = constant`); red curves are field
+lines (`psi = constant`). The black vertical line represents the grounded plane,
+and the red marker represents the positive line charge.
+
+![Equipotentials and field lines](figure1_equipotentials_field_lines.png)
+
+### Figure 2 — Electric field and induced surface charge
+
+Panel (a) shows the electric-field magnitude and direction. Panel (b) compares
+the analytical surface-charge density with its numerical estimate on the grid.
+
+![Electric field magnitude and surface charge](figure2_field_magnitude_surface_charge.png)
 
 ## Requirements
 
-The code uses the following Python libraries:
+- Python 3.10 or later
+- NumPy 2.0 or later
+- Matplotlib 3.8 or later
 
-- NumPy
-- Matplotlib
-
-Install the required libraries using:
-
-```bash
-pip install numpy matplotlib
-```
-
-## How to Run
-
-1. Download or clone this repository.
-2. Make sure Python and the required libraries are installed.
-3. Run the Python script:
+Install the dependencies:
 
 ```bash
-python line_charge_complex_potential.py
+python -m pip install -r requirements.txt
 ```
 
-The script performs the calculations and numerical checks, then generates the figures.
+## Run
 
-## Numerical Verification
+Place the script and both figure files in the same folder, then run:
 
-The implementation includes numerical checks to verify:
+```bash
+python line_charge_grounded_plane.py
+```
 
-- The complex potential and its real and imaginary components.
-- The analytical complex derivative.
-- The relationship between the electric field and the potential gradient.
-- The Cauchy–Riemann equations.
-- The grounded-plane boundary conditions.
-- The induced surface charge density.
-- The total induced charge obtained through numerical integration.
+The script prints the verification results in the terminal and saves the two
+PNG figures in the same folder as the script.
 
-All 17 individual numerical checks passed in the final execution.
+## Repository contents
 
-## Results
+```text
+complex-analysis-electrostatics/
+├── line_charge_grounded_plane.py
+├── README.md
+├── requirements.txt
+├── figure1_equipotentials_field_lines.png
+└── figure2_field_magnitude_surface_charge.png
+```
 
-The generated figures illustrate:
+## Notes
 
-1. **Equipotential Curves and Electric Field Lines:** A visualization of the electrostatic potential and the corresponding electric field lines.
-2. **Electric Field Magnitude and Surface Charge Density:** A visualization of the electric field magnitude and direction, together with a comparison between analytical and numerical surface charge density.
+This is an idealized two-dimensional electrostatic model: an infinitely long,
+thin line charge near a perfect, infinite grounded conducting plane in vacuum.
+The numerical grid is finite, so the charge integrated over the plotted window
+is not the entire induced charge on the infinite plane.
 
-The numerical results confirm that the induced charge over the entire conducting plane approaches −λ, as predicted by the analytical solution.
-
-## Academic Information
-
-**Course:** Math 312 – Advanced Mathematics with Software Application  
-**Project Title:** Complex Analysis in Electrostatic Field Analysis  
-**University:** Egypt-Japan University of Science and Technology (E-JUST)
-
+The academic report is intentionally not included in this repository because
+it may contain personal or university-identifying information.
