@@ -13,7 +13,7 @@ Python implementation of an infinite line charge in front of a grounded conducti
 | 1 | Malak Radwan |
 | 2 | Mariam Mohammed |
 | 3 | Salma Tarek |
-| 4 | Nour Mohammed |
+| 4 | Nour Mohamed |
 | 5 | Shaza Ahmed |
 
 ## Problem
