@@ -20,13 +20,13 @@ Python implementation of an infinite line charge in front of a grounded conducti
 
 A line charge $+\lambda$ at $z = a$ sits in front of a grounded conducting plane $x = 0$ (physical region $x > 0$). The conductor is replaced by an image charge $-\lambda$ at $z = -a$, which gives the complex potential
 
-$$W(z) = \varphi + i\psi = -k\,\mathrm{Log}\!\left(\frac{z-a}{z+a}\right), \qquad k = \frac{\lambda}{2\pi\varepsilon_0}$$
+$$W(z) = \varphi + i\psi = -k\ \mathrm{Log} \left(\frac{z-a}{z+a}\right), \qquad k = \frac{\lambda}{2\pi\varepsilon_0}$$
 
 | Quantity | Formula |
 | --- | --- |
 | Complex derivative | $W'(z) = -\dfrac{2ka}{z^2 - a^2}$ |
 | Electric field | $E_x + iE_y = -\overline{W'(z)}$ |
-| Induced surface charge | $\sigma(y) = -\dfrac{\lambda a}{\pi\,(a^2 + y^2)}$ |
+| Induced surface charge | $\sigma(y) = -\dfrac{\lambda a}{\pi (a^2 + y^2)}$ |
 | Total induced charge | $Q' = -\lambda$ per unit length |
 
 `Log` is the principal complex logarithm. The stream function $\psi$ has a branch cut on the segment $0 \le x < a,\ y = 0$; $\varphi$ and $\mathbf{E}$ are continuous across it.
