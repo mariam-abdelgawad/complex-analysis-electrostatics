@@ -1,144 +1,109 @@
 # Complex Analysis in Electrostatic Field Analysis
 
-A Python implementation of the complex-potential solution for an infinite positive
-line charge near a grounded conducting plane. The project uses the **method of
-images** and verifies the analytical electric field and induced surface charge
-with numerical calculations.
+**Math 312 – Advanced Mathematics with Software Application**
+Egypt-Japan University of Science and Technology (E-JUST), Fall 2026
+Instructor: Dr. Shaimaa Mahmoud Helal
 
-## Physical model
+Python implementation of an infinite line charge in front of a grounded conducting plane, solved with **complex potentials** and the **method of images**.
 
-- Physical region: `x > 0`
-- Grounded conducting plane: `x = 0`
-- Real line charge: `+lambda` at `z = a`
-- Image line charge: `-lambda` at `z = -a`
+## Team
 
-The complex coordinate is `z = x + iy`. The complex potential is
+| No. | Name |
+| --- | --- |
+| 1 | Malak Radwan |
+| 2 | Mariam Mohammed |
+| 3 | Salma Tarek |
+| 4 | Nour Ragab |
+| 5 | Shaza Ahmed |
 
-\[
-W(z) = -k\,\mathrm{Log}\!\left(\frac{z-a}{z+a}\right),
-\qquad
-k = \frac{\lambda}{2\pi\varepsilon_0}.
-\]
+## Problem
 
-The electric field and induced surface charge density are
+A line charge $+\lambda$ at $z = a$ sits in front of a grounded conducting plane $x = 0$ (physical region $x > 0$). The conductor is replaced by an image charge $-\lambda$ at $z = -a$, which gives the complex potential
 
-\[
-E_x+iE_y=-\overline{W'(z)},\qquad
-W'(z)=-\frac{2ka}{z^2-a^2},
-\]
+$$W(z) = \varphi + i\psi = -k\,\mathrm{Log}\!\left(\frac{z-a}{z+a}\right), \qquad k = \frac{\lambda}{2\pi\varepsilon_0}$$
 
-\[
-\sigma(y)=-\frac{\lambda a}{\pi(a^2+y^2)}.
-\]
+| Quantity | Formula |
+| --- | --- |
+| Complex derivative | $W'(z) = -\dfrac{2ka}{z^2 - a^2}$ |
+| Electric field | $E_x + iE_y = -\overline{W'(z)}$ |
+| Induced surface charge | $\sigma(y) = -\dfrac{\lambda a}{\pi\,(a^2 + y^2)}$ |
+| Total induced charge | $Q' = -\lambda$ per unit length |
 
-The total induced charge per unit length over the entire grounded plane is
-`Q' = -lambda`.
+`Log` is the principal complex logarithm. The stream function $\psi$ has a branch cut on the segment $0 \le x < a,\ y = 0$; $\varphi$ and $\mathbf{E}$ are continuous across it.
 
-## Parameters used
+## Results
 
-| Parameter | Value |
-|---|---:|
-| Line charge density, `lambda` | `1.0e-9 C/m` |
-| Distance, `a` | `1.0 m` |
-| Vacuum permittivity, `eps0` | `8.854187817e-12 F/m` |
-| Potential coefficient, `k` | `17.975104 V` |
-| Computational domain | `0 <= x <= 2.5 m`, `-1.5 <= y <= 1.5 m` |
-| Grid spacing | `h = 0.0025 m` |
-| Grid dimensions | `1001 x 1201` points |
-
-The principal complex logarithm is used. Its branch cut in the physical region
-lies on `y = 0`, `0 <= x < a`. The potential and electric field remain continuous
-there; the stream function has a branch-dependent jump.
-
-## Verification
-
-The script performs **17 individual numerical checks grouped into 9 test
-categories**, covering:
-
-1. Complex potential and its real/imaginary parts.
-2. Complex derivative.
-3. Electric field versus the numerical gradient of the potential.
-4. Cauchy–Riemann equations.
-5. Grounded-plane potential boundary condition.
-6. Normal electric field at the conductor.
-7. Analytical surface-charge formula and sign.
-8. Numerical versus analytical surface charge.
-9. Induced-charge integration over a large interval and over the computational
-   window.
-
-It also performs a grid-refinement study, reducing the grid spacing from
-`5 mm` to `2.5 mm`. The reported error ratios are `4.00`, `3.99`, and `4.00`,
-consistent with second-order finite-difference accuracy.
-
-Selected results from the latest execution:
-
-- All 17 numerical checks passed.
-- Maximum relative error for numerical surface charge: `4.167e-06`.
-- Maximum relative error for field versus potential gradient: `5.725e-05`.
-- Median field comparison error: `1.99e-06`.
-- Induced charge over `|y| <= 1e6 m`: approximately `-0.99999937 lambda`.
-- Induced charge in the plotted window `|y| <= 1.5 m`: approximately
-  `-0.6257 lambda`.
-- At the plane centre: `Ex(0, 0) = -35.9502 V/m` and
-  `sigma(0) = -3.1831e-10 C/m^2`.
-
-## Figures
-
-### Figure 1 — Equipotentials and field lines
-
-Blue curves are equipotential lines (`phi = constant`); red curves are field
-lines (`psi = constant`). The black vertical line represents the grounded plane,
-and the red marker represents the positive line charge.
+**Figure 1** – equipotentials ($\varphi$ = const, blue) and field lines ($\psi$ = const, red), with equal flux between neighbouring lines.
 
 ![Equipotentials and field lines](figure1_equipotentials_field_lines.png)
 
-### Figure 2 — Electric field and induced surface charge
+**Figure 2** – (a) field magnitude $|\mathbf{E}|$ with direction arrows, (b) induced surface charge density: analytical vs. numerical.
 
-Panel (a) shows the electric-field magnitude and direction. Panel (b) compares
-the analytical surface-charge density with its numerical estimate on the grid.
+![Field magnitude and surface charge density](figure2_field_magnitude_surface_charge.png)
 
-![Electric field magnitude and surface charge](figure2_field_magnitude_surface_charge.png)
+## Verification
 
-## Requirements
+The script runs 9 checks and stops with an assertion error if any of them fails.
 
-- Python 3.10 or later
-- NumPy 2.0 or later
-- Matplotlib 3.8 or later
+| # | Test | Max. relative error |
+| --- | --- | --- |
+| 1 | $W$ vs. $\varphi + i\psi$ | ≤ 1.58 × 10⁻¹⁵ |
+| 2 | $W'(z)$ vs. difference quotients | ≤ 2.10 × 10⁻¹⁰ |
+| 3 | $\mathbf{E}$ from $W'$ vs. $-\nabla\varphi$ | ≤ 5.73 × 10⁻⁵ |
+| 4 | Cauchy–Riemann residuals | ≤ 1.14 × 10⁻⁴ \|E\| |
+| 5 | $\varphi = 0$ on the plane | 0 |
+| 6 | $E_y = 0$, $E_x < 0$ on the plane | passes |
+| 7 | $\sigma = \varepsilon_0 E_x$ vs. analytical | ≤ 4.71 × 10⁻¹⁶ |
+| 8 | Numerical vs. analytical $\sigma$ on the grid | ≤ 4.17 × 10⁻⁶ |
+| 9 | Total induced charge | −0.999936 λ on \|y\| ≤ 10⁴ m (exact: −λ) |
 
-Install the dependencies:
+## Getting started
+
+Requirements: Python 3, **NumPy ≥ 2.0** (the script uses `np.trapezoid`), and Matplotlib.
 
 ```bash
-python -m pip install -r requirements.txt
-```
-
-## Run
-
-Place the script and both figure files in the same folder, then run:
-
-```bash
+git clone https://github.com/<your-username>/<repo-name>.git
+cd <repo-name>
+pip install -r requirements.txt
 python line_charge_grounded_plane.py
 ```
 
-The script prints the verification results in the terminal and saves the two
-PNG figures in the same folder as the script.
+The script prints the verification table and saves both figures next to itself.
+
+## Parameters
+
+Defaults (edit at the top of the script):
+
+| Symbol | Value | Meaning |
+| --- | --- | --- |
+| `LAMBDA` | 1.0 × 10⁻⁹ C/m | line charge density |
+| `A` | 1.0 m | distance of the charge from the plane |
+| `EPS0` | 8.854187817 × 10⁻¹² F/m | CODATA 2014 value |
+| `H` | 2.5 mm | grid spacing (1001 × 1201 points) |
 
 ## Repository contents
 
-```text
-complex-analysis-electrostatics/
-├── line_charge_grounded_plane.py
-├── README.md
-├── requirements.txt
+```
+.
+├── line_charge_grounded_plane.py   # model, tests and figures
 ├── figure1_equipotentials_field_lines.png
-└── figure2_field_magnitude_surface_charge.png
+├── figure2_field_magnitude_surface_charge.png
+├── requirements.txt
+└── README.md
 ```
 
-## Notes
+## Limitations
 
-This is an idealized two-dimensional electrostatic model: an infinitely long,
-thin line charge near a perfect, infinite grounded conducting plane in vacuum.
-The numerical grid is finite, so the charge integrated over the plotted window
-is not the entire induced charge on the infinite plane.
+- Idealised model: infinitely long thin wire, perfect infinite plane, static field in vacuum.
+- The field diverges at the wire, so the grid point at $z = a$ is masked.
+- Finite differences are not taken across the branch cut or very close to the wire.
+- The plotted window $|y| \le 1.5$ m holds only about −0.6257 λ of the induced charge.
 
-The academic report is intentionally not included in this repository because
-it may contain personal or university-identifying information.
+## References
+
+1. E. Kreyszig, *Advanced Engineering Mathematics*, 10th ed., Wiley, 2011.
+2. J. W. Brown and R. V. Churchill, *Complex Variables and Applications*, 9th ed., McGraw-Hill, 2014.
+3. D. J. Griffiths, *Introduction to Electrodynamics*, 4th ed., Cambridge Univ. Press, 2017.
+4. P. J. Mohr, D. B. Newell, B. N. Taylor, "CODATA recommended values of the fundamental physical constants: 2014," *Rev. Mod. Phys.* 88, 035009, 2016.
+5. C. R. Harris et al., "Array programming with NumPy," *Nature* 585, 357–362, 2020.
+6. J. D. Hunter, "Matplotlib: A 2D graphics environment," *Comput. Sci. Eng.* 9(3), 90–95, 2007.

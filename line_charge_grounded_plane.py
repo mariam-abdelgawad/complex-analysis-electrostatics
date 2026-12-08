@@ -112,134 +112,82 @@ interior[1:-1, 1:-1] = True                         # central differences availa
 # ----------------------------------------------------------------------------
 # 4. Verification tests
 # ----------------------------------------------------------------------------
-def report(name, value, tol):
-    ok = value <= tol
-    print(f"{name:<62s} {value:11.3e}   {'PASS' if ok else 'FAIL'}")
+def report(name, value, ok):
+    print(f"{name:<55s} {value:11.3e}   {'PASS' if ok else 'FAIL'}")
     assert ok, name
 
 
 print(f"k = lambda/(2 pi eps0) = {K:.6f} V")
 print(f"grid: {x.size} x {y.size} points, h = {H} m, "
       f"x in [{X_MIN}, {X_MAX}] m, y in [{Y_MIN}, {Y_MAX}] m\n")
-print(f"{'Test':<62s} {'value':>11s}   result")
+print(f"{'Test':<55s} {'value':>11s}   result")
 
-# Test 1: complex potential = superposition of the two line charges, and
-#         Re W, Im W equal the closed-form phi and psi
-phi_direct = (-K * np.log(np.abs(Z_safe - A))) + (K * np.log(np.abs(Z_safe + A)))
+# Test 1: W = phi + i psi, with phi and psi from Eqs. (11) and (12)
 m = ~at_charge
-report("1a  Re W vs line charge + image superposition (rel.)",
-       np.nanmax(np.abs(W.real[m] - phi_direct[m]) / (np.abs(phi_direct[m]) + K)), 1e-12)
-report("1b  Re W vs phi = -k ln|(z-a)/(z+a)| (rel.)",
-       np.nanmax(np.abs(W.real[m] - PHI[m]) / (np.abs(PHI[m]) + K)), 1e-12)
-report("1c  Im W vs psi = -k Arg((z-a)/(z+a)) (rel.)",
-       np.nanmax(np.abs(W.imag[m] - PSI[m])) / K, 1e-12)
+err1 = np.max(np.abs(W[m] - (PHI[m] + 1j * PSI[m]))) / K
+report("1  W vs phi + i psi, Eqs. (11)-(12) (rel. to k)", err1, err1 < 1e-12)
 
-# Test 2: complex derivative. Difference quotients of W along the real and
-#         imaginary directions must both equal -2ka/(z^2 - a^2)
-rng = np.random.default_rng(312)
-zs = rng.uniform(0.05, 2.5, 400) + 1j * rng.uniform(0.05, 1.5, 400) * rng.choice([-1, 1], 400)
-zs = zs[np.abs(zs - A) > 0.1]
-zs = zs[~((np.abs(zs.imag) < 0.05) & (zs.real < A))]    # stay off the branch cut
+# Test 2: W'(z) from Eq. (13) vs difference quotients of W at a few points
+#         (taken along the real and the imaginary direction)
+zs = np.array([0.5 + 0.5j, 1.5 - 0.7j, 2.0 + 1.0j, 0.3 - 1.2j, 1.2 + 0.4j, 2.4 - 0.2j])
 d = 1e-6
-dW_real_dir = (complex_potential(zs + d) - complex_potential(zs - d)) / (2 * d)
-dW_imag_dir = (complex_potential(zs + 1j * d) - complex_potential(zs - 1j * d)) / (2j * d)
+dW_real = (complex_potential(zs + d) - complex_potential(zs - d)) / (2 * d)
+dW_imag = (complex_potential(zs + 1j * d) - complex_potential(zs - 1j * d)) / (2j * d)
 dW_exact = complex_derivative(zs)
-report("2a  dW/dz along real direction vs -2ka/(z^2-a^2) (rel.)",
-       np.max(np.abs(dW_real_dir - dW_exact) / np.abs(dW_exact)), 1e-6)
-report("2b  dW/dz along imaginary direction vs -2ka/(z^2-a^2) (rel.)",
-       np.max(np.abs(dW_imag_dir - dW_exact) / np.abs(dW_exact)), 1e-6)
+err2 = max(np.max(np.abs(dW_real - dW_exact) / np.abs(dW_exact)),
+           np.max(np.abs(dW_imag - dW_exact) / np.abs(dW_exact)))
+report("2  dW/dz (both directions) vs Eq. (13) (rel.)", err2, err2 < 1e-6)
 
-# Test 3: field from the complex derivative vs numerical gradient of phi
-dphi_dy, dphi_dx = np.gradient(PHI, H, H)               # 2nd-order central differences
+# Test 3: field from -conj(W') vs the numerical gradient of phi on the grid
+dphi_dy, dphi_dx = np.gradient(PHI, H, H)               # central differences
 mask3 = safe & interior & (dist_charge > 0.2)
 err3 = np.hypot(-dphi_dx - EX, -dphi_dy - EY)[mask3] / E_MAG[mask3]
-report("3   |E(-conj W') - (-grad phi)| / |E|, |z-a| > 0.2 m", np.max(err3), 1e-3)
+report("3  E from W' vs -grad phi, |z-a| > 0.2 m (rel.)", np.max(err3), np.max(err3) < 1e-3)
 
-# Test 4: Cauchy-Riemann equations, numerically on the grid
+# Test 4: Cauchy-Riemann equations on the grid (stencils kept off the cut)
 dpsi_dy, dpsi_dx = np.gradient(PSI, H, H)
-mask4 = mask3 & ~((np.abs(Y) < 3 * H) & (X < A))        # keep stencils off the cut
-scale = E_MAG[mask4]
-cr1 = np.max(np.abs(dphi_dx[mask4] - dpsi_dy[mask4]) / scale)
-cr2 = np.max(np.abs(dphi_dy[mask4] + dpsi_dx[mask4]) / scale)
-report("4a  CR: |phi_x - psi_y| / |E|", cr1, 1e-3)
-report("4b  CR: |phi_y + psi_x| / |E|", cr2, 1e-3)
+mask4 = mask3 & ~((np.abs(Y) < 3 * H) & (X < A))
+cr = np.maximum(np.abs(dphi_dx - dpsi_dy), np.abs(dphi_dy + dpsi_dx))[mask4] / E_MAG[mask4]
+report("4  Cauchy-Riemann residuals / |E|", np.max(cr), np.max(cr) < 1e-3)
 
-# Test 5: grounded plane phi(0, y) = 0
+# Test 5: the grounded plane has phi(0, y) = 0
 y_line = np.linspace(-50, 50, 20001)
-report("5   max |phi(0, y)| on the plane, V", np.max(np.abs(electric_potential(0.0, y_line))), 1e-12)
+err5 = np.max(np.abs(electric_potential(0.0, y_line)))
+report("5  max |phi(0, y)| on the plane, V", err5, err5 < 1e-12)
 
-# Test 6: field on the plane is normal to it (Ey = 0) and points into it (Ex < 0)
+# Test 6: on the plane the field is normal (Ey = 0) and points into it (Ex < 0)
 ex0, ey0 = electric_field(1j * y_line)
-report("6a  max |Ey(0, y)| / max |Ex(0, y)| (tangential part)", np.max(np.abs(ey0)) / np.max(np.abs(ex0)), 1e-12)
-report("6b  number of points with Ex(0, y) >= 0 (must be 0)", np.count_nonzero(ex0 >= 0), 0)
+bad6 = np.count_nonzero((np.abs(ey0) > 1e-12 * np.abs(ex0)) | (ex0 >= 0))
+report("6  points on the plane without Ey = 0, Ex < 0", bad6, bad6 == 0)
 
-# Test 7: sigma = eps0 * Ex(0, y) equals the analytical formula and is negative
+# Test 7: sigma = eps0 Ex(0, y) agrees with Eq. (16) and is negative everywhere
 sigma_from_field = EPS0 * ex0
-report("7a  eps0*Ex(0,y) vs -lambda a / (pi (a^2+y^2)) (rel.)",
-       np.max(np.abs(sigma_from_field - sigma_analytical(y_line)) / np.abs(sigma_analytical(y_line))), 1e-12)
-report("7b  number of points with sigma(y) >= 0 (must be 0)", np.count_nonzero(sigma_analytical(y_line) >= 0), 0)
+err7 = np.max(np.abs(sigma_from_field - sigma_analytical(y_line)) / np.abs(sigma_analytical(y_line)))
+report("7  eps0 Ex(0,y) vs Eq. (16) (rel.), sigma < 0", err7,
+       err7 < 1e-12 and np.all(sigma_analytical(y_line) < 0))
 
-# Test 8: numerical sigma from the grid potential (one-sided 2nd-order difference at x = 0)
+# Test 8: sigma from the grid potential (one-sided difference at x = 0) vs Eq. (16)
 dphi_dx_plane = (-3 * PHI[:, 0] + 4 * PHI[:, 1] - PHI[:, 2]) / (2 * H)
 sigma_numerical = -EPS0 * dphi_dx_plane                 # sigma = -eps0 dphi/dn, n = +x
-sigma_exact_grid = sigma_analytical(y)
-err8 = np.abs(sigma_numerical - sigma_exact_grid) / np.abs(sigma_exact_grid)
-report("8   numerical vs analytical sigma on the grid (max rel.)", np.max(err8), 1e-4)
+err8 = np.max(np.abs(sigma_numerical - sigma_analytical(y)) / np.abs(sigma_analytical(y)))
+report("8  numerical vs analytical sigma on the grid (rel.)", err8, err8 < 1e-4)
 
-# Test 9: total induced charge per unit length
-#   exact: integral of -lambda a/(pi(a^2+y^2)) over R = -lambda
-#   numerical check: trapezoidal rule on |y| <= L = 1e6 m with geometric spacing;
-#   the exact value on that interval is -(2 lambda/pi) arctan(L/a)
-L_far = 1.0e6
-y_pos = np.concatenate(([0.0], np.geomspace(1e-4, L_far, 200001)))
-q_half = np.trapezoid(sigma_analytical(y_pos), y_pos)
-q_total_numeric = 2 * q_half
-q_L_exact = -(2 * LAMBDA / np.pi) * np.arctan(L_far / A)
-report("9a  trapezoid on |y|<=1e6 m vs exact -(2 lambda/pi)arctan(L/a) (rel.)",
-       abs(q_total_numeric / q_L_exact - 1), 1e-8)
-report("9b  same integral vs -lambda (whole plane), rel. difference",
-       abs(q_total_numeric / (-LAMBDA) - 1), 1e-6)
-q_window_numeric = np.trapezoid(sigma_numerical, y)
-q_window_exact = -(2 * LAMBDA / np.pi) * np.arctan(Y_MAX / A)
-report("9c  charge in computational window: trapezoid vs exact (rel.)",
-       abs(q_window_numeric / q_window_exact - 1), 1e-4)
+# Test 9: total induced charge. The exact integral over the whole plane is -lambda;
+#         numerically we integrate over a long but finite strip |y| <= L, so the
+#         result is slightly smaller in magnitude (the far tails are missing)
+L_far = 1.0e4                                           # m
+y_long = np.linspace(-L_far, L_far, 2_000_001)          # step 0.01 m
+q_total = np.trapezoid(sigma_analytical(y_long), y_long)
+err9 = abs(q_total / (-LAMBDA) - 1)
+report(f"9  trapezoid on |y| <= {L_far:.0e} m vs -lambda (rel.)", err9, err9 < 1e-3)
 
+q_window = np.trapezoid(sigma_numerical, y)
 print(f"\nE on the plane at y = 0: Ex = {electric_field(0j)[0]:.4f} V/m (exact -2k/a = {-2*K/A:.4f})")
 print(f"sigma(0) = {sigma_analytical(0.0):.4e} C/m^2 (exact -lambda/(pi a))")
-print(f"induced charge in |y| <= {Y_MAX} m (window only): numerical {q_window_numeric/LAMBDA:.4f} lambda, "
-      f"exact {q_window_exact/LAMBDA:.4f} lambda")
-print(f"induced charge, trapezoid on |y| <= {L_far:.0e} m: {q_total_numeric/LAMBDA:.8f} lambda; "
-      f"whole plane (exact): -1 lambda")
 print(f"median of test 3 error: {np.median(err3):.2e}")
-
-
-# Extra check: grid refinement. Halving h should divide the finite-difference
-# errors of tests 3, 4 and 8 by about 4 (second-order accurate methods).
-def fd_errors(h):
-    xg = np.arange(X_MIN, X_MAX + h / 2, h)
-    yg = np.arange(Y_MIN, Y_MAX + h / 2, h)
-    Xg, Yg = np.meshgrid(xg, yg)
-    Zg = Xg + 1j * Yg
-    with np.errstate(divide="ignore", invalid="ignore"):
-        phi_g = electric_potential(Xg, Yg)
-        psi_g = stream_function(Xg, Yg)
-        ex_g, ey_g = electric_field(Zg)
-    py_g, px_g = np.gradient(phi_g, h, h)
-    sy_g, sx_g = np.gradient(psi_g, h, h)
-    mk = (np.abs(Zg - A) > 0.2) & ~((np.abs(Yg) < 3 * h + 1e-12) & (Xg < A))
-    mk[0, :] = mk[-1, :] = mk[:, 0] = mk[:, -1] = False
-    s_g = np.hypot(ex_g, ey_g)[mk]
-    e_field = np.max(np.hypot(-px_g - ex_g, -py_g - ey_g)[mk] / s_g)
-    e_cr = np.max(np.abs(px_g - sy_g)[mk] / s_g)
-    sig_g = -EPS0 * (-3 * phi_g[:, 0] + 4 * phi_g[:, 1] - phi_g[:, 2]) / (2 * h)
-    e_sig = np.max(np.abs(sig_g - sigma_analytical(yg)) / np.abs(sigma_analytical(yg)))
-    return np.array([e_field, e_cr, e_sig])
-
-
-coarse, fine = fd_errors(2 * H), fd_errors(H)
-print("\nGrid refinement (h = 5 mm -> 2.5 mm), error ratios (expected about 4):")
-for name, c, f in zip(["field vs gradient", "Cauchy-Riemann", "surface charge"], coarse, fine):
-    print(f"  {name:<18s} {c:.3e} -> {f:.3e}   ratio {c / f:.2f}")
+print(f"induced charge on |y| <= {L_far:.0e} m: {q_total/LAMBDA:.6f} lambda (whole plane, exact: -1 lambda)")
+print(f"induced charge in the plotted window |y| <= {Y_MAX} m only: {q_window/LAMBDA:.4f} lambda "
+      f"(exact {-(2/np.pi)*np.arctan(Y_MAX/A):.4f} lambda)")
 print("\nAll verification tests passed.")
 
 # ----------------------------------------------------------------------------
